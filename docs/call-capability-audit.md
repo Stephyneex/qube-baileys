@@ -88,3 +88,10 @@ relay, WASM media engine, or a WhatsApp device.
 No Qube feature above is represented as live-verified. Upstream's own
 device-testing statements remain attributed to upstream and are not substituted
 for a Qube-authorized test session.
+
+## Hardening status
+
+Qube 0.1.0 adds a connection-in-flight guard, duplicate voice/video request
+coalescing per recipient, runtime prerequisite diagnostics, and explicit
+media cleanup on call termination. These are unit-testable wrapper behaviors,
+not claims about underlying relay or device compatibility.

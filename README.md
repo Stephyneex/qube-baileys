@@ -158,3 +158,15 @@ The source audit is in [docs/call-capability-audit.md](docs/call-capability-audi
 Qube delegates calls to upstream `baileys-voip` 0.1.3; its documented
 capabilities and upstream-reported device tests are not a live verification of
 this Qube wrapper. No authorized Qube live call was performed in this session.
+
+## Runtime diagnostics
+
+Run a local, non-network prerequisite check before pairing or live testing:
+
+```sh
+npm run diagnostics
+```
+
+This reports FFmpeg availability, `node-datachannel` availability, UDP socket
+binding, and media-file playback readiness. It does not print credentials,
+pairing codes, phone numbers, or session contents.

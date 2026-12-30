@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CallStatus, makeQubeSocket, useQubeAuthState } from '../dist/index.js'
+import { CallStatus, checkQubeRuntime, makeQubeSocket, useQubeAuthState } from '../dist/index.js'
 
 const required = name => {
 	const value = process.env[name]?.trim()
@@ -27,6 +27,17 @@ if (!rawRecipient.includes('@') && (digits.length < 8 || digits.length > 15)) {
 }
 const recipient = rawRecipient.includes('@') ? rawRecipient : `${digits}@s.whatsapp.net`
 const media = /^https?:\/\//i.test(mediaInput) ? mediaInput : resolve(mediaInput)
+
+const runtime = await checkQubeRuntime()
+if (!runtime.ffmpeg) {
+	throw new Error('FFmpeg is unavailable. Install FFmpeg and set FFMPEG_PATH if it is outside PATH.')
+}
+if (!runtime.nodeDatachannel) {
+	console.error('node-datachannel is unavailable. Install it; Android-login sessions may instead require a UDP relay dialer.')
+}
+if (!runtime.udp) {
+	throw new Error('The host cannot bind a UDP socket. Live media relay traffic is not expected to work.')
+}
 
 try {
 	await access(dbPath)

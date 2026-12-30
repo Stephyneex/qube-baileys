@@ -27,10 +27,11 @@ vi.mock('baileys-voip', () => ({
 	entersState: mocks.entersState
 }))
 
-import { makeQubeSocket, useQubeAuthState } from '../src/index.js'
+import { diagnoseQubeAuth, makeQubeSocket, useQubeAuthState } from '../src/index.js'
 
 describe('makeQubeSocket', () => {
-	const socket = {} as WASocket
+	const connectMock = vi.fn<() => Promise<void>>()
+	const socket = { connect: connectMock } as unknown as WASocket
 	const placeCall = vi.fn()
 	const manager = { place: placeCall } as unknown as CallManager
 	const auth = { creds: {}, keys: {} } as never
@@ -52,6 +53,7 @@ describe('makeQubeSocket', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		mocks.makeWASocket.mockReturnValue(socket)
+		connectMock.mockResolvedValue(undefined)
 		mocks.createCallManager.mockReturnValue(manager)
 		mocks.createAudioPlayer.mockReturnValue(audioPlayer)
 		mocks.createAudioResource.mockReturnValue(audioResource)
@@ -85,6 +87,23 @@ describe('makeQubeSocket', () => {
 		makeQubeSocket({ auth, autoConnect: true })
 
 		expect(mocks.makeWASocket).toHaveBeenCalledWith({ auth, autoConnect: true })
+	})
+
+	it('shares an in-flight connect attempt instead of opening duplicate sockets', async () => {
+		let resolveConnect: (() => void) | undefined
+		const pending = new Promise<void>(resolve => {
+			resolveConnect = resolve
+		})
+		connectMock.mockReturnValue(pending)
+		const result = makeQubeSocket({ auth })
+
+		const first = result.connect()
+		const second = result.connect()
+
+		expect(first).toBe(second)
+		expect(connectMock).toHaveBeenCalledOnce()
+		resolveConnect?.()
+		await Promise.all([first, second])
 	})
 
 	it('streams an audio file after the outgoing call becomes active', async () => {
@@ -150,6 +169,14 @@ describe('makeQubeSocket', () => {
 		await expect(useQubeAuthState('./session.sqlite')).resolves.toBe(authState)
 		expect(mocks.useSqliteAuthState).toHaveBeenCalledWith({ dbPath: './session.sqlite' })
 		expect(() => useQubeAuthState('  ')).toThrow('dbPath must be a non-empty SQLite file path')
+	})
+
+	it('reports auth status without exposing credentials', () => {
+		expect(diagnoseQubeAuth('./session.sqlite', true)).toEqual({
+			paired: true,
+			databasePath: './session.sqlite'
+		})
+		expect(() => diagnoseQubeAuth('', false)).toThrow('dbPath must be a non-empty SQLite file path')
 	})
 
 	it('hangs up a call if it cannot become active before streaming', async () => {

@@ -23,6 +23,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "diagnostics": "npm run build && node examples/runtime-diagnostics.mjs",
     "session:generate": "npm run build && node examples/session-generator.mjs",
     "test:live": "npm run build && node examples/live-call-test.mjs",
     "test": "vitest run",
